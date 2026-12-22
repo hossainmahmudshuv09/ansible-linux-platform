@@ -1,0 +1,53 @@
+---
+- name: Confirm the platform is supported
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] == 'RedHat'
+      - ansible_facts['distribution_major_version'] == '9'
+    fail_msg: This role supports Enterprise Linux 9 only
+
+- name: Read free space in /var
+  ansible.builtin.command:
+    argv: [df, --output=avail, --block-size=1M, /var]
+  register: patching_free_space
+  changed_when: false
+  check_mode: false
+
+- name: Confirm there is enough free space
+  ansible.builtin.assert:
+    that: patching_free_space.stdout_lines[-1] | trim | int >= patching_min_free_mb | int
+    fail_msg: "/var needs at least {{ patching_min_free_mb }} MB free"
+
+- name: Install the reboot check tool
+  ansible.builtin.dnf:
+    name: dnf-utils
+    state: present
+
+- name: Apply updates
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest # noqa: package-latest
+    security: "{{ patching_security_only | bool }}"
+    exclude: "{{ patching_exclude }}"
+    update_cache: true
+
+- name: Check whether a reboot is required
+  ansible.builtin.command:
+    argv: [needs-restarting, -r]
+  register: patching_reboot_check
+  changed_when: false
+  failed_when: patching_reboot_check.rc not in [0, 1]
+
+- name: Reboot if required and allowed
+  ansible.builtin.reboot:
+    reboot_timeout: "{{ patching_reboot_timeout }}"
+  when:
+    - patching_reboot | bool
+    - patching_reboot_check.rc | default(0) == 1
+
+- name: Report a pending reboot
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} needs a reboot to finish patching"
+  when:
+    - not patching_reboot | bool
+    - patching_reboot_check.rc | default(0) == 1

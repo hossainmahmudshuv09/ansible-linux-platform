@@ -1,0 +1,7 @@
+---
+- name: Manage user accounts
+  hosts: linux
+  become: true
+  gather_facts: true
+  roles:
+    - role: users

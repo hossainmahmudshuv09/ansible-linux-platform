@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+PermitRootLogin {{ hardening_permit_root_login }}
+PasswordAuthentication {{ hardening_password_authentication | bool | ternary('yes', 'no') }}
+{% if not hardening_password_authentication | bool %}
+KbdInteractiveAuthentication no
+{% endif %}
+PermitEmptyPasswords no
+MaxAuthTries {{ hardening_max_auth_tries }}
+ClientAliveInterval {{ hardening_client_alive_interval }}
+X11Forwarding no

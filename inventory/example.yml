@@ -1,0 +1,12 @@
+---
+# Example only. Copy to inventory/hosts.yml, which Git ignores.
+all:
+  children:
+    linux:
+      hosts:
+        node1.example.com:
+          ansible_host: 192.0.2.10
+        node2.example.com:
+          ansible_host: 192.0.2.11
+      vars:
+        ansible_user: ansible

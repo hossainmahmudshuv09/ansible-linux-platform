@@ -1,0 +1,10 @@
+---
+- name: Reload sshd
+  ansible.builtin.service:
+    name: sshd
+    state: reloaded
+
+- name: Apply kernel settings
+  ansible.builtin.command:
+    argv: [sysctl, -p, /etc/sysctl.d/90-ansible-hardening.conf]
+  changed_when: true

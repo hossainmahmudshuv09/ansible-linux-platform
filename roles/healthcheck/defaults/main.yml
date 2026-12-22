@@ -1,0 +1,6 @@
+---
+healthcheck_disk_max_percent: 85
+healthcheck_memory_min_mb: 256
+healthcheck_paths:
+  - /
+  - /var

@@ -1,0 +1,58 @@
+---
+- name: Confirm user names are valid
+  ansible.builtin.assert:
+    that: item.name is match('^[a-z_][a-z0-9_-]{0,31}$')
+    fail_msg: "Invalid user name: {{ item.name }}"
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Manage accounts
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    state: "{{ item.state | default('present') }}"
+    groups: "{{ item.groups | default(omit) }}"
+    append: "{{ item.groups is defined }}"
+    shell: "{{ item.shell | default('/bin/bash') }}"
+    remove: false
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Install SSH keys
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ item.ssh_keys | join('\n') }}"
+    state: present
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - item.state | default('present') == 'present'
+    - item.ssh_keys | default([]) | length > 0
+
+- name: Install passwordless sudo rules
+  ansible.builtin.copy:
+    content: "{{ item.name }} ALL=(ALL) NOPASSWD: ALL\n"
+    dest: "/etc/sudoers.d/ansible-{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - item.state | default('present') == 'present'
+    - item.sudo_nopasswd | default(false) | bool
+
+- name: Remove sudo rules that no longer apply
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/ansible-{{ item.name }}"
+    state: absent
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: >-
+    item.state | default('present') == 'absent'
+    or not item.sudo_nopasswd | default(false) | bool

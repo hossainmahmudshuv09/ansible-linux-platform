@@ -1,0 +1,15 @@
+---
+hardening_permit_root_login: prohibit-password
+hardening_password_authentication: true
+hardening_max_auth_tries: 4
+hardening_client_alive_interval: 300
+
+# IP forwarding is left alone because Kubernetes nodes and routers need it.
+hardening_sysctl:
+  net.ipv4.conf.all.accept_redirects: 0
+  net.ipv4.conf.default.accept_redirects: 0
+  net.ipv4.conf.all.accept_source_route: 0
+  net.ipv4.conf.all.log_martians: 1
+  net.ipv4.tcp_syncookies: 1
+  kernel.dmesg_restrict: 1
+  kernel.kptr_restrict: 1

@@ -1,0 +1,6 @@
+---
+patching_security_only: false
+patching_exclude: []
+patching_min_free_mb: 1024
+patching_reboot: false
+patching_reboot_timeout: 900

@@ -1,0 +1,9 @@
+---
+- name: Patch servers in batches
+  hosts: linux
+  become: true
+  gather_facts: true
+  serial: "{{ patch_serial | default('25%') }}"
+  any_errors_fatal: true
+  roles:
+    - role: patching

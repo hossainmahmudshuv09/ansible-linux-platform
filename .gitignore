@@ -1,0 +1,15 @@
+# Real inventories and secrets stay local
+inventory/*
+!inventory/example.yml
+*.vault
+.vault_pass*
+*.pem
+*.key
+id_*
+
+# Working files
+*.retry
+*.log
+.ansible/
+.venv/
+__pycache__/
